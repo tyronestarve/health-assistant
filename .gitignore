@@ -42,3 +42,4 @@ next-env.d.ts
 
 # secrets
 src/lib/userProfile.ts
+OAuth Credential/
