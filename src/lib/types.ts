@@ -7,6 +7,7 @@ export interface HealthRecord {
   bodyType?: string;
   rowIndex: number;
   insight?: string;
+  hasMeal?: boolean;
 }
 
 export interface ChartDataPoints {
@@ -14,4 +15,15 @@ export interface ChartDataPoints {
   weight: number;
   bmi: number;
   injection?: string;
+  hasMeal?: boolean; // marker for UI
+}
+
+export interface MealRecord {
+  date: string;
+  type: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+  time: string;
+  conclusion: string;
+  reasoning: string;
+  imageUrl: string;
+  timestamp: string;
 }

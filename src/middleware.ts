@@ -2,6 +2,11 @@ import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 
 export default auth((req) => {
+  // If Mock Auth is enabled, skip middleware check mostly
+  if (process.env.MOCK_AUTH === 'true') {
+    return NextResponse.next();
+  }
+
   const isAuth = !!req.auth
   const isAuthPage = req.nextUrl.pathname.startsWith('/api/auth')
 

@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 
 export const geminiClient = new GoogleGenAI({
   vertexai: true,
-  project: 'cloud-llm-preview1',
+  project: process.env.GOOGLE_CLOUD_PROJECT || 'mylearningproject-429903',
   location: 'global',
 });
 

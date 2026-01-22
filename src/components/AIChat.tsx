@@ -82,7 +82,7 @@ export default function AIChat({ records = [] }: AIChatProps) {
   return (
     <>
       {/* Floating Action Button */}
-      <Box sx={{ position: 'fixed', bottom: 24, right: 24, zIndex: 2000 }}>
+      <Box sx={{ position: 'fixed', bottom: 24, left: 24, zIndex: 2000 }}>
         <IconButton
           onClick={() => setIsOpen(!isOpen)}
           sx={{
@@ -111,7 +111,7 @@ export default function AIChat({ records = [] }: AIChatProps) {
           sx={{
             position: 'fixed',
             bottom: 100,
-            right: 24,
+            left: 24,
             width: { xs: 'calc(100vw - 48px)', sm: 400 },
             height: 600,
             maxHeight: 'calc(100vh - 120px)',
