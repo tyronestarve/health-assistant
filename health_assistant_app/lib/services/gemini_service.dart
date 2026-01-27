@@ -73,24 +73,91 @@ class GeminiService {
   // But since we know SDK fails on Auth, let's use direct HTTP for Vision too?
   // User mainly complained about Weight Analysis. Let's fix Weight first.
   // For now leaving Vision using SDK (might fail).
+  // Migrated to Vertex AI HTTP (Gemini 3 Pro Image) to resolve Auth issues and align with Weight Analysis.
+  // Model: gemini-3-pro-image-preview (Global)
   Future<Map<String, dynamic>> analyzeImage(Uint8List imageBytes) async {
-     // Legacy SDK usage - might need migration if Vision also fails.
-     // Re-instantiating SDK model with default settings (likely fails).
-     // For safety, let's return a dummy if it fails so app doesn't crash?
-     try {
-       final model = GenerativeModel(model: 'gemini-1.5-flash', apiKey: _apiKey);
-       final content = [
-        Content.multi([
-          TextPart("Analyze this meal..."),
-          DataPart('image/jpeg', imageBytes),
-        ])
-       ];
-       final res = await model.generateContent(content);
-       return jsonDecode(res.text ?? '{}');
-     } catch (e) {
-       print('⚠️ SDK Vision Error: $e');
-       return {"conclusion": "Analysis Unavailable", "calories": 0, "reasoning": "Auth Error", "suggestions": ""};
-     }
+    try {
+      final base64Image = base64Encode(imageBytes);
+      final url = Uri.parse('$_baseUrl/gemini-3-pro-image-preview:generateContent');
+      
+      final prompt = '''
+Analyze this meal image.
+User Profile:
+$_userProfile
+
+Task:
+1. Identify the food item(s).
+2. Estimate total calories.
+3. Provide a short reasoning/nutritional critique based on the user's Metabolic Syndrome (severe insulin resistance) and Tirzepatide usage.
+4. Suggest a quick improvement or alternative if unhealthy.
+
+Return strictly raw JSON (no markdown code blocks).
+Keys: "conclusion" (Food Name), "calories" (int), "reasoning" (Short Text), "suggestions" (Text).
+''';
+
+      final body = {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {"text": prompt},
+              {
+                "inlineData": {
+                  "mimeType": "image/jpeg",
+                  "data": base64Image
+                }
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "temperature": 0.4,
+          "responseMimeType": "application/json"
+        }
+      };
+
+      print('📸 Analyzing Image with Vertex AI Global (Gemini 3 Pro Image)...');
+
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': _apiKey
+        },
+        body: jsonEncode(body),
+      );
+
+      print('📸 Status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final candidate = data['candidates']?[0];
+        final text = candidate?['content']?['parts']?[0]?['text'];
+        
+        if (text != null && text.isNotEmpty) {
+          // Clean potential markdown wrappers just in case
+          final cleanText = text.replaceAll('```json', '').replaceAll('```', '').trim();
+          return jsonDecode(cleanText);
+        }
+      }
+      
+      print('❌ Vision API Error: ${response.body}');
+      return {
+        "conclusion": "Analysis Failed", 
+        "calories": 0, 
+        "reasoning": "Service Error (${response.statusCode})", 
+        "suggestions": ""
+      };
+
+    } catch (e) {
+      print('⚠️ Vision Network Error: $e');
+      return {
+        "conclusion": "Network Error", 
+        "calories": 0, 
+        "reasoning": "Could not connect to AI service.", 
+        "suggestions": ""
+      };
+    }
   }
 
   /// Analyze weight trend using Vertex AI Global Endpoint (HTTP)
