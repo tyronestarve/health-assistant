@@ -10,9 +10,31 @@ export async function uploadImageToGCS(file: File, path: string): Promise<string
 
   await blob.save(buffer, {
     contentType: file.type,
-    resumable: false, // Simple upload for small images
+    resumable: false, 
   });
 
-  // Since we made the bucket public readable
+  // Return the Canonical URL (storage.googleapis.com) 
+  // This is NOT public anymore, but serves as the identifier.
   return `https://storage.googleapis.com/${BUCKET_NAME}/${path}`;
+}
+
+export async function getSignedUrl(pathOrUrl: string): Promise<string> {
+  // Extract path if it's a full URL
+  let path = pathOrUrl;
+  const prefix = `https://storage.googleapis.com/${BUCKET_NAME}/`;
+  if (path.startsWith(prefix)) {
+    path = path.replace(prefix, '');
+  }
+
+  const bucket = storage.bucket(BUCKET_NAME);
+  const file = bucket.file(path);
+
+  // Generate Signed URL valid for 1 hour
+  const [url] = await file.getSignedUrl({
+    version: 'v4',
+    action: 'read',
+    expires: Date.now() + 60 * 60 * 1000, // 1 hour
+  });
+
+  return url;
 }

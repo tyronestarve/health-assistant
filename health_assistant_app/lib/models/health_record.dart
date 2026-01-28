@@ -54,6 +54,16 @@ class HealthRecord {
     return StatusType.unknown;
   }
 
+  String get bmiCategory {
+    if (bmi <= 0) return "";
+    if (bmi < 18.5) return "偏瘦";
+    if (bmi < 24.9) return "正常";
+    if (bmi < 29.9) return "超重";
+    if (bmi < 34.9) return "轻度肥胖";
+    if (bmi < 39.9) return "中度肥胖";
+    return "重度肥胖";
+  }
+
   factory HealthRecord.fromWeightRow(List<String> row) {
     if (row.length < 6) throw Exception("Invalid row length");
 

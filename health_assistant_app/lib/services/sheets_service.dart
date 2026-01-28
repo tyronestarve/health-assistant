@@ -59,13 +59,17 @@ class SheetsService {
     required String summary,
     required String analysisJson,
     String? imageUrl,
+    DateTime? date,
   }) async {
     if (_mealSheet == null) await init();
 
-    final now = DateTime.now();
-    final dateStr = DateFormat('yyyy-MM-dd').format(now);
-    final timeStr = DateFormat('HH:mm').format(now);
-    final timestamp = now.toIso8601String();
+    final now = date ?? DateTime.now();
+    // Normalize to minutes to match syncRemoteMeals parsing (Sheets doesn't have seconds/ms)
+    final cleanDate = DateTime(now.year, now.month, now.day, now.hour, now.minute);
+    
+    final dateStr = DateFormat('yyyy-MM-dd').format(cleanDate);
+    final timeStr = DateFormat('HH:mm').format(cleanDate);
+    final timestamp = cleanDate.toIso8601String();
 
     try {
       await _mealSheet!.values.appendRow([
@@ -79,9 +83,9 @@ class SheetsService {
         timestamp          // H: Timestamp
       ]);
       
-      // Sync local immediately
+      // Sync local immediately with MATCHING timestamp
       await DatabaseHelper.instance.upsertRecord(HealthRecord(
-        date: now,
+        date: cleanDate,
         type: RecordType.meal,
         title: type,
         insight: summary,
@@ -173,40 +177,81 @@ class SheetsService {
       final allRows = await sheet.values.allRows(fromRow: 2); // Skip 1 header
       print('🔍 Fetched ${allRows.length} Meal Rows');
 
-      final records = allRows.map((row) {
-        if (row.isEmpty) return null;
+      final records = <HealthRecord>[];
+      final seenDates = <DateTime>{};
+
+      for (var row in allRows) {
+        if (row.isEmpty) continue;
         
         final dateStr = row[0];
         final type = row.length > 1 ? row[1] : 'Meal';
-        final summary = row.length > 5 ? row[5] : '';
-        final imageUrl = row.length > 6 ? row[6] : null; // Col G: Image URL
+        // Time parsing (Col C)
+        String? timeStr;
+        if (row.length > 2) timeStr = row[2];
         
-        DateTime? date;
-        try { date = DateTime.parse(dateStr); } catch (_) {}
-        if (date == null) return null;
-
-        // Try to include time if possible, otherwise noon
-        if (row.length > 2) {
-           final timeStr = row[2];
-           try {
-             final parts = timeStr.split(':');
-             if (parts.length == 2) {
-               date = date!.add(Duration(hours: int.parse(parts[0]), minutes: int.parse(parts[1])));
-             }
-           } catch (_) {}
+        final summary = row.length > 5 ? row[5] : '';
+        final imageUrl = row.length > 6 ? row[6] : null; 
+        
+        // Parse JSON for Calories (Col E = Index 4)
+        double? calories;
+        if (row.length > 4) {
+          try {
+            final jsonStr = row[4];
+            if (jsonStr.startsWith('{')) {
+              final data = jsonDecode(jsonStr);
+              if (data is Map && data.containsKey('calories')) {
+                 calories = (data['calories'] as num).toDouble();
+              }
+            }
+          } catch (_) {}
         }
 
-        return HealthRecord(
-          date: date!,
+
+
+        DateTime? date;
+        final serial = double.tryParse(dateStr);
+        if (serial != null) {
+          final millis = (serial * 86400000).round();
+          date = DateTime(1899, 12, 30).add(Duration(milliseconds: millis));
+        } else {
+          try { date = DateTime.parse(dateStr); } catch (_) {}
+        }
+        
+        if (date == null) continue;
+
+        // Merge Time if available and NOT Serial (Serial usually has time in fraction, but if user entered manually...)
+        // Actually, if Serial has fraction, date already has time.
+        // If Time Column exists and is HH:mm, we might want to override?
+        // Let's trust Time Column if available.
+        if (timeStr != null && timeStr.contains(':')) {
+           try {
+             final parts = timeStr.split(':');
+             // Reset to midnight of that day first?
+             final midnight = DateTime(date.year, date.month, date.day);
+             date = midnight.add(Duration(hours: int.parse(parts[0]), minutes: int.parse(parts[1])));
+           } catch(_) {}
+        }
+
+        // COLLISION RESOLUTION
+        // If exact timestamp seen, add 1 second until unique
+        while (seenDates.contains(date)) {
+          date = date!.add(const Duration(seconds: 1));
+        }
+        seenDates.add(date!);
+
+        records.add(HealthRecord(
+          date: date,
           type: RecordType.meal,
-          title: type, // "Breakfast", "Lunch"
-          insight: summary, // Use 'insight' field for meal summary display
+          title: type,
+          insight: summary,
           imageUrl: imageUrl,
-        );
-      }).whereType<HealthRecord>().toList();
+          calories: calories,
+        ));
+      }
       
-      await DatabaseHelper.instance.replaceRecords(records, type: RecordType.meal);
-      print('✅ Synced ${records.length} Meal Records');
+      // Use upsert to merge with local data instead of replacing (prevents disappearing records on stale sync)
+      await DatabaseHelper.instance.upsertRecords(records);
+      print('✅ Synced ${records.length} Meal Records. Last: ${records.isNotEmpty ? records.last.date : "None"}');
 
     } catch (e) {
       print('❌ Sync Meals Error: $e');

@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  googleapis: ^11.4.0
+  googleapis_auth: ^1.6.0
+  mime: ^1.0.5
   cupertino_icons: ^1.0.8
   gsheets: ^0.5.0
   google_generative_ai: ^0.4.0
@@ -40,7 +43,15 @@ dependencies:
   http: ^1.2.0
   sqflite: ^2.3.0
   path: ^1.9.0
+  uuid: ^4.3.3
   flutter_markdown: ^0.7.7+1
+  pointycastle: ^3.9.1
+  # basic_utils >=5.8.0 requires pointycastle ^4.0.0 or compatible. 
+  # If 3.9.1 fails, I might need to downgrade basic_utils or upgrade pointycastle to ^4.0.0
+  # But let's try 3.9.1 first or let it resolve. 
+  # Actually, assuming basic_utils is ^5.5.4, popintycastle ^3.9.1 should match.
+  basic_utils: ^5.5.4
+  asn1lib: ^1.4.0
 
 dev_dependencies:
   flutter_test:

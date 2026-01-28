@@ -10,57 +10,78 @@ class GeminiService {
   static const _baseUrl = 'https://aiplatform.googleapis.com/v1beta1/projects/mylearningproject-429903/locations/global/publishers/google/models';
 
   static const _userProfile = '''
-# 📋 个人健康档案 (Personal Health Profile)
-
+# 📋 个人健康档案
 ## 👤 基本信息
 - **用户**: 42岁 男性
-- **核心诊断**: ⚠️ **严重代谢综合征 (Metabolic Syndrome)**
+- **核心诊断**: ⚠️ **严重代谢综合征**
 - **当前干预**: 💉 **替尔泊肽 (Tirzepatide) 注射治疗中**
 
 ---
 
-## 🔍 关键医学指标解读 (Critical Markers)
+## 🔍 关键医学指标解读
 
 ### 1. 🩸 胰岛素 (Insulin) - 核心风险点
 *   **当前值**: `66.10 uU/mL` (餐后2小时)
 *   **正常参考**: `< 25-30 uU/mL`
 *   **状态**: 🔴 **严重超标 (高胰岛素血症)**
 *   **医学解读**: 
-    您的胰岛素水平是正常值的2倍以上。这意味着由于**胰岛素抵抗 (Insulin Resistance)**，您的细胞对胰岛素不敏感，导致胰腺被迫分泌巨量胰岛素来维持血糖。
+    您的胰岛素水平是正常值的2倍以上。这意味着由于**胰岛素抵抗**，您的细胞对胰岛素不敏感，导致胰腺被迫分泌巨量胰岛素来维持血糖。
 *   **风险**: 
     - 🔒 **锁死脂肪**: 高水平胰岛素会抑制脂肪分解，使减重极其困难。
-    - ⚡ **胰岛衰竭**: 长期超负荷工作可能导致胰腺功能永久受损（从抵抗转为缺乏）。
+    - ⚡ **胰岛衰竭**: 长期超负荷工作可能导致胰腺功能永久受损。
 
 ### 2. 🍭 血糖 (Glucose)
 *   **当前值**: `8.08 mmol/L` (餐后2小时)
 *   **正常参考**: `< 7.8 mmol/L`
-*   **状态**: 🟠 **糖尿病前期 (IGT - 糖耐量受损)**
-*   **风险**: 即使有巨量胰岛素帮助，血糖依然未能完全回落到正常值，说明代谢失衡已触及防线边缘。需警惕心血管损伤风险。
+*   **状态**: 🟠 **糖尿病前期 (糖耐量受损)**
+*   **风险**: 需警惕心血管损伤风险。
 
 ### 3. 🛡️ 肝脏与血脂
 *   **GGT (谷氨酰转肽酶)**: `107 U/L` (正常 < 50) 🔴
     - 指示**肝细胞损伤**，通常由脂肪肝引起。
-*   **脂肪肝**: 中度。内脏脂肪堆积是导致胰岛素抵抗的根源之一。
-*   **血脂**: 总胆固醇 `7.02` (高), LDL `4.38` (高)。血管硬化风险增加。
+*   **脂肪肝**: 中度。
+*   **血脂**: 总胆固醇 `7.02` (高), LDL `4.38` (高)。
 
 ---
 
 ## 💊 治疗方案与其机制
 
 ### 💉 替尔泊肽 (Tirzepatide)
-*   **机制**: 它是 **GLP-1** 和 **GIP** 双受体激动剂。
-*   **如何解决您的问题**:
-    1.  **恢复敏感性**: 直接改善胰岛素敏感性，让胰岛素水平回落。
-    2.  **清空堆积**: 强效驱动内脏脂肪（肝脏脂肪）燃烧，从根源解除“抵抗”。
-    3.  **保护胰岛**: 减轻胰腺负担，修复受损的血糖调节机制。
+*   **机制**: GLP-1 和 GIP 双受体激动剂。
+*   **作用**:
+    1.  **恢复敏感性**: 改善胰岛素敏感性。
+    2.  **清空堆积**: 驱动内脏脂肪燃烧。
+    3.  **保护胰岛**: 减轻胰腺负担。
 
 ### 📅 预期目标
-1.  **空腹/餐后胰岛素** 回落至 30以下。
-2.  **GGT** 降至 50以内（肝脏炎症消退）。
-3.  **体重** 持续下降至目标区间 (75kg)。
+3.  **体重** 持续下降至 75kg。
+
+---
+
+## 🚫 ⚠️ 酒精的特异性风险 (Critical Alcohol Warning)
+**基于您当前的代谢状况与用药（Tirzepatide），饮酒具有“放大级”的危害：**
+
+### 1. 代谢停滞 (Metabolic Pause)
+*   **机制**: 肝脏将酒精视为代谢优先级的“毒素”进行清除。
+*   **后果**: 此过程会强制**阻断脂肪氧化 (Fat Oxidation)**。每摄入30g酒精（约2杯），脂肪燃烧将完全停止**3-4小时**。这直接抵消了药物带来的燃脂红利。
+
+### 2. 急性胰腺炎风险 (Pancreatitis Synergism)
+*   **协同毒性**: GLP-1/GIP受体激动剂本身会轻微增加胰腺负荷。酒精是胰腺炎的强诱发因子。
+*   **数据**: 两者叠加（Synergistic Effect）可将急性胰腺炎风险提升**5-10倍**。
+*   **警告**: 严重时可导致不可逆的胰岛功能衰竭，直接导致胰岛素依赖型糖尿病。
+
+### 3.低血糖休克 (Hypoglycemia)
+*   **机制**: 酒精会抑制肝糖原异生 (Gluconeogenesis)。
+*   **风险**: 在使用降糖药期间饮酒，当血糖自然下降时，肝脏**无法**启动应急机制输出葡萄糖，极易诱发无预兆的、致命性低血糖昏迷。
+
+### 4. 肝损伤加速 (Liver Toxicity)
+*   **现状**: 您当前的 `GGT: 107` (正常<50) 已指示显著的肝细胞压力。
+*   **后果**: 此时饮酒相当于在“发炎的伤口”上撒盐，将显著加速从单纯性脂肪肝向**肝纤维化 (Fibrosis)** 的病理进程。
 ''';
 
   static String get userProfile => _userProfile;
+
+  static final _client = http.Client();
 
   GeminiService() {
     _apiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
@@ -81,18 +102,18 @@ class GeminiService {
       final url = Uri.parse('$_baseUrl/gemini-3-pro-image-preview:generateContent');
       
       final prompt = '''
-Analyze this meal image.
-User Profile:
-$_userProfile
+Steps:
+1. Think deeply about the food items, identifying ingredients and portion sizes. (You can think in any language, but final output must be JSON).
+2. Consider the user's Metabolic Syndrome and Tirzepatide usage.
+3. Output the FINAL result in a STRICT JSON block wrapped in ```json ... ```.
 
-Task:
-1. Identify the food item(s).
-2. Estimate total calories.
-3. Provide a short reasoning/nutritional critique based on the user's Metabolic Syndrome (severe insulin resistance) and Tirzepatide usage.
-4. Suggest a quick improvement or alternative if unhealthy.
-
-Return strictly raw JSON (no markdown code blocks).
-Keys: "conclusion" (Food Name), "calories" (int), "reasoning" (Short Text), "suggestions" (Text).
+JSON Format:
+{
+  "conclusion": "Food Name (Chinese)",
+  "calories": 123,
+  "reasoning": "Nutritional Analysis (Chinese)",
+  "suggestions": "Actionable Advice (Chinese)"
+}
 ''';
 
       final body = {
@@ -110,51 +131,123 @@ Keys: "conclusion" (Food Name), "calories" (int), "reasoning" (Short Text), "sug
             ]
           }
         ],
+        "systemInstruction": {
+           "parts": [{"text": "You are a professional nutritionist. Final JSON output MUST be in Chinese (Simplified)."}]
+        },
         "generationConfig": {
           "temperature": 0.4,
-          "responseMimeType": "application/json"
+          // Remove responseMimeType to allow Free-form Thinking + JSON Block
+          // "responseMimeType": "application/json" 
         }
       };
 
       print('📸 Analyzing Image with Vertex AI Global (Gemini 3 Pro Image)...');
 
-      final response = await http.post(
+      final response = await _client.post(
         url,
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': _apiKey
         },
         body: jsonEncode(body),
-      );
+      ).timeout(const Duration(seconds: 300)); // Explicit 5 mins timeout for Pro Vision
 
       print('📸 Status: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final candidate = data['candidates']?[0];
-        final text = candidate?['content']?['parts']?[0]?['text'];
         
-        if (text != null && text.isNotEmpty) {
-          // Clean potential markdown wrappers just in case
-          final cleanText = text.replaceAll('```json', '').replaceAll('```', '').trim();
-          return jsonDecode(cleanText);
+        // Accumulate text from ALL parts (Thinking + Response might be split)
+        final parts = candidate?['content']?['parts'] as List?;
+        final textBuffer = StringBuffer();
+        if (parts != null) {
+          for (final part in parts) {
+            textBuffer.write(part['text'] ?? '');
+          }
+        }
+        final text = textBuffer.toString();
+        
+        if (text.isNotEmpty) {
+        if (text.isNotEmpty) {
+          // Robust JSON Extraction: 
+          // 1. Try to find the LAST ```json ... ``` block (Thinking models often output reasoning first, then final JSON)
+          final matches = RegExp(r'```json\s*(\{.*?\})\s*```', multiLine: true, dotAll: true).allMatches(text);
+          if (matches.isNotEmpty) {
+             final jsonStr = matches.last.group(1);
+             try {
+                final decoded = jsonDecode(jsonStr!);
+                if (decoded is Map) return Map<String, dynamic>.from(decoded);
+             } catch (_) {}
+          }
+
+          // 2. Fallback: Find the LAST valid JSON object structure
+          // Search from end to start for '}'
+          int endIndex = text.lastIndexOf('}');
+          while (endIndex != -1) {
+            // Find opening '{' before this '}'
+            int balance = 1;
+            int startIndex = -1;
+            for (int i = endIndex - 1; i >= 0; i--) {
+              if (text[i] == '}') balance++;
+              if (text[i] == '{') balance--;
+              if (balance == 0) {
+                startIndex = i;
+                break;
+              }
+            }
+
+            if (startIndex != -1) {
+              var possibleJson = text.substring(startIndex, endIndex + 1);
+              // Fix Trailing Commas: , } -> }
+              possibleJson = possibleJson.replaceAll(RegExp(r',\s*}'), '}');
+              // Fix Trailing Commas in Arrays: , ] -> ]
+              possibleJson = possibleJson.replaceAll(RegExp(r',\s*\]'), ']');
+
+              try {
+                final decoded = jsonDecode(possibleJson);
+                // Simple validation: must have 'conclusion' or 'calories'
+                if (decoded is Map && (decoded.containsKey('conclusion') || decoded.containsKey('calories'))) {
+                  return Map<String, dynamic>.from(decoded);
+                }
+              } catch (e) {
+                print('⚠️ JSON Parse Failed for substring (Length: ${possibleJson.length}): $e');
+                if (possibleJson.length < 500) print('Bad JSON: $possibleJson');
+              }
+            }
+            
+            // Move to next possible closing brace
+            endIndex = text.lastIndexOf('}', endIndex - 1);
+          }
+          
+          // 3. Last Result: If we are here, we failed to parse strict JSON.
+          print('❌ All JSON Parsing Strategies Failed.');
+          print('RAW OUTPUT START:\n${text.substring(0, text.length > 200 ? 200 : text.length)}...\nRAW OUTPUT END');
+          
+          return {
+            "conclusion": "Meal Analysis (Raw)", 
+            "calories": 0, 
+            "reasoning": text, // Return full text for debug
+            "suggestions": "Failed to parse JSON. Please try again."
+          };
+        }
         }
       }
       
       print('❌ Vision API Error: ${response.body}');
       return {
-        "conclusion": "Analysis Failed", 
+        "conclusion": "API Error: ${response.statusCode}", 
         "calories": 0, 
-        "reasoning": "Service Error (${response.statusCode})", 
+        "reasoning": "Server returned: ${response.body.substring(0, response.body.length > 100 ? 100 : response.body.length)}", 
         "suggestions": ""
       };
 
     } catch (e) {
       print('⚠️ Vision Network Error: $e');
       return {
-        "conclusion": "Network Error", 
+        "conclusion": "Connection Failed", 
         "calories": 0, 
-        "reasoning": "Could not connect to AI service.", 
+        "reasoning": "Error Detail: $e", 
         "suggestions": ""
       };
     }
@@ -210,14 +303,14 @@ Example: "正常减重: 单日下降 0.4kg。处于理想区间，代谢表现�
 
       print('🚀 Requesting Vertex AI Global: $url');
       
-      final response = await http.post(
+      final response = await _client.post(
         url,
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': _apiKey
         },
         body: jsonEncode(body),
-      );
+      ).timeout(const Duration(seconds: 120)); // 2 mins for Text Pro
 
       print('📩 Status: ${response.statusCode}');
       
@@ -283,7 +376,7 @@ Example: "正常减重: 单日下降 0.4kg。处于理想区间，代谢表现�
 
       print('💬 Chatting with Vertex AI...');
       
-      final response = await http.post(
+      final response = await _client.post(
         url,
         headers: {
           'Content-Type': 'application/json',

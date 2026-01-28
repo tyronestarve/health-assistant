@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:health_assistant_app/services/sheets_service.dart';
 import 'package:health_assistant_app/services/gemini_service.dart';
+import 'package:health_assistant_app/services/storage_service.dart';
 import 'package:health_assistant_app/models/health_record.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -19,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final SheetsService _sheets = SheetsService();
   final GeminiService _gemini = GeminiService();
+  final StorageService _storage = StorageService();
   final ImagePicker _picker = ImagePicker();
 
   bool _isInit = false;
@@ -226,9 +228,9 @@ class _HomeScreenState extends State<HomeScreen> {
                  Column(
                    crossAxisAlignment: CrossAxisAlignment.end,
                    children: [
-                    _buildCompactRow("Initial", "${startRecord.weight}kg", DateFormat('MM-dd').format(startRecord.date)),
-                    const SizedBox(height: 4),
-                    _buildCompactRow("Current", "${currentWeight}kg", DateFormat('MM-dd').format(currentRecord.date)),
+                     _buildCompactRow("Initial", "${startRecord!.weight}kg", "BMI ${startRecord!.bmi.toStringAsFixed(1)} (${startRecord!.bmiCategory})", onSubTap: () => _showBMIStandardsDialog(startRecord!.bmi)),
+                     const SizedBox(height: 4),
+                     _buildCompactRow("Current", "${currentRecord.weight}kg", "BMI ${currentRecord.bmi.toStringAsFixed(1)} (${currentRecord.bmiCategory})", onSubTap: () => _showBMIStandardsDialog(currentRecord.bmi)),
                     const SizedBox(height: 4),
                     _buildCompactRow("Target", "${targetWeight}kg", "Left: $remainingDays", highlight: true),
                    ],
@@ -254,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  Widget _buildCompactRow(String label, String value, String sub, {bool highlight = false}) {
+  Widget _buildCompactRow(String label, String value, String sub, {bool highlight = false, VoidCallback? onSubTap}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -267,10 +269,60 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: highlight ? Colors.green.shade800 : Colors.indigo.shade900)),
               ],
             ),
-            Text(sub, style: TextStyle(fontSize: 10, color: highlight ? Colors.green : Colors.grey.shade600)),
+            if (onSubTap != null)
+              InkWell(
+                onTap: onSubTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Row(
+                    children: [
+                      Text(sub, style: TextStyle(fontSize: 10, color: highlight ? Colors.green : Colors.grey.shade600, decoration: TextDecoration.underline)),
+                      const SizedBox(width: 4),
+                      Icon(Icons.info_outline, size: 10, color: Colors.grey.shade600)
+                    ],
+                  ),
+                ),
+              )
+            else
+              Text(sub, style: TextStyle(fontSize: 10, color: highlight ? Colors.green : Colors.grey.shade600)),
           ],
         )
       ],
+    );
+  }
+
+  void _showBMIStandardsDialog(double currentBMI) {
+    showDialog(
+      context: context, 
+      builder: (ctx) => AlertDialog(
+        title: const Text("BMI 参考标准 (WHO)", style: TextStyle(fontSize: 16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildBMIStdRow("< 18.5", "偏瘦", currentBMI < 18.5),
+            _buildBMIStdRow("18.5 - 24.9", "正常", currentBMI >= 18.5 && currentBMI <= 24.9),
+            _buildBMIStdRow("25.0 - 29.9", "超重", currentBMI >= 25.0 && currentBMI <= 29.9),
+            _buildBMIStdRow("30.0 - 34.9", "轻度肥胖", currentBMI >= 30.0 && currentBMI <= 34.9),
+            _buildBMIStdRow("35.0 - 39.9", "中度肥胖", currentBMI >= 35.0 && currentBMI <= 39.9),
+            _buildBMIStdRow(">= 40.0", "重度肥胖", currentBMI >= 40.0),
+          ],
+        ),
+        actions: [TextButton(child: const Text("OK"), onPressed: () => Navigator.pop(ctx))],
+      )
+    );
+  }
+
+  Widget _buildBMIStdRow(String range, String label, bool isActive) {
+    return Container(
+      color: isActive ? Colors.indigo.shade50 : null,
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(range, style: TextStyle(fontWeight: isActive ? FontWeight.bold : FontWeight.normal, fontSize: 13)),
+          Text(label, style: TextStyle(fontWeight: isActive ? FontWeight.bold : FontWeight.normal, color: isActive ? Colors.indigo : Colors.grey.shade800, fontSize: 13)),
+        ],
+      ),
     );
   }
 
@@ -519,18 +571,26 @@ class _HomeScreenState extends State<HomeScreen> {
       statusIcon = Icons.restaurant;
     }
 
-    final dateDisplay = isWeight 
-      ? DateFormat('MM-dd').format(r.date) 
-      : DateFormat('MM-dd HH:mm').format(r.date);
+    String dateDisplay;
+    if (isWeight) {
+      dateDisplay = DateFormat('MM-dd').format(r.date);
+    } else {
+      final datePart = DateFormat('MM-dd').format(r.date);
+      final timePart = DateFormat('HH:mm').format(r.date);
+      
+      final showTime = timePart != '00:00';
+      final showCal = r.calories != null && r.calories! > 0;
+      
+      dateDisplay = datePart;
+      if (showTime) dateDisplay += ' $timePart';
+      if (showCal) dateDisplay += '  🔥 ${r.calories!.toInt()}';
+    }
 
-    String? avgLossStr;
+    String? changeStr;
     if (isWeight && previous != null) {
-      final diff = previous.weight - r.weight; // Positive = Loss
-      final days = r.date.difference(previous.date).inDays.abs();
-      if (days > 0) {
-        final rate = diff / days;
-        avgLossStr = "${rate > 0 ? '-' : '+'}${rate.abs().toStringAsFixed(2)} kg/d";
-      }
+      final diff = r.weight - previous.weight; // Current - Previous (Neg = Loss)
+      // Always show change vs previous record
+      changeStr = "${diff > 0 ? '+' : ''}${diff.toStringAsFixed(1)} kg";
     }
 
     return Card(
@@ -559,22 +619,22 @@ class _HomeScreenState extends State<HomeScreen> {
                  Text(isWeight ? '${r.weight}kg' : (r.title ?? 'Meal')),
                ],
              ),
-             if (avgLossStr != null)
+             if (changeStr != null)
                Container(
                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                  decoration: BoxDecoration(
-                   color: (avgLossStr.contains('-')) ? Colors.green.shade50 : Colors.red.shade50,
+                   color: (changeStr.contains('+')) ? Colors.red.shade50 : Colors.green.shade50,
                    borderRadius: BorderRadius.circular(4),
-                   border: Border.all(color: (avgLossStr.contains('-')) ? Colors.green.shade200 : Colors.red.shade200)
+                   border: Border.all(color: (changeStr.contains('+')) ? Colors.red.shade200 : Colors.green.shade200)
                  ),
-                 child: Text(avgLossStr, style: TextStyle(fontSize: 10, color: (avgLossStr.contains('-')) ? Colors.green.shade800 : Colors.red.shade800)),
+                 child: Text(changeStr, style: TextStyle(fontSize: 10, color: (changeStr.contains('+')) ? Colors.red.shade800 : Colors.green.shade800)),
                )
            ],
         ),
         subtitle: Text(
-          r.insight != null && r.insight!.isNotEmpty 
-            ? r.insight!.split('\n').first 
-            : (isWeight ? "BMI: ${r.bmi.toStringAsFixed(1)}" : "Logged"),
+          isWeight 
+            ? "BMI: ${r.bmi.toStringAsFixed(1)} (${r.bmiCategory})${r.insight != null && r.insight!.isNotEmpty ? ' | ${r.insight!.split('\n').first}' : ''}"
+            : (r.insight != null && r.insight!.isNotEmpty ? r.insight!.split('\n').first : "Logged"),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -589,10 +649,31 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.only(bottom: 8.0),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        r.imageUrl!,
-                        height: 200, width: double.infinity, fit: BoxFit.cover,
-                        errorBuilder: (c, o, s) => const Text("Image Load Failed", style: TextStyle(color: Colors.grey)),
+                      child: FutureBuilder<String>(
+                        future: _storage.getSignedUrl(r.imageUrl!),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState == ConnectionState.active || snapshot.connectionState == ConnectionState.waiting) {
+                            return Container(height: 200, color: Colors.grey.shade200, child: const Center(child: CircularProgressIndicator()));
+                          }
+                          if (snapshot.hasError || !snapshot.hasData) {
+                             return Container(height: 200, color: Colors.grey.shade200, child: const Center(child: Icon(Icons.broken_image, color: Colors.grey))); 
+                          }
+                          return Image.network(
+                            snapshot.data!,
+                            height: 200, width: double.infinity, fit: BoxFit.cover,
+                            errorBuilder: (c, o, s) {
+                              print('❌ Image Widget Error for ${snapshot.data}: $o');
+                              if (s != null) print('Stack: $s');
+                              return const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.broken_image, color: Colors.grey),
+                                  Text("Load Failed", style: TextStyle(color: Colors.grey, fontSize: 10)),
+                                ],
+                              );
+                            },
+                          );
+                        }
                       ),
                     ),
                   ),
@@ -634,7 +715,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (source == null) return;
 
-    final XFile? photo = await _picker.pickImage(source: source, imageQuality: 80, maxWidth: 1024);
+    final XFile? photo = await _picker.pickImage(source: source, imageQuality: 70, maxWidth: 384);
     if (photo == null) return;
     
     setState(() => _status = "Analyzing with Gemini...");
@@ -651,48 +732,112 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showConfirmationDialog(Map<String, dynamic> analysis, Uint8List imageBytes) async {
-    final type = _guessMealType();
+    String type = _guessMealType();
+    DateTime date = DateTime.now();
     final noteController = TextEditingController(text: analysis['conclusion']);
+    bool isSaving = false; // Add local state for dialog
+    
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Analysis Result"),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Image.memory(imageBytes, height: 150, fit: BoxFit.cover),
-              const SizedBox(height: 10),
-              TextField(controller: noteController, decoration: const InputDecoration(labelText: "Food Name")),
-              const SizedBox(height: 10),
-              Text("🔥 Calories: ${analysis['calories']}"),
-              Text("📝 ${analysis['reasoning']}", style: const TextStyle(fontSize: 12)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setStateDialog) {
+          return AlertDialog(
+            title: const Text("Analysis Result"),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Image.memory(imageBytes, height: 150, fit: BoxFit.cover),
+                  const SizedBox(height: 10),
+                  TextField(controller: noteController, decoration: const InputDecoration(labelText: "Food Name")),
+                  const SizedBox(height: 10),
+                  // Date & Type Selectors
+                  Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () async {
+                            final d = await showDatePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime.now(), initialDate: date);
+                            if (d != null) setStateDialog(() => date = d);
+                          },
+                          child: InputDecorator(
+                            decoration: const InputDecoration(labelText: "Date", border: OutlineInputBorder(), contentPadding: EdgeInsets.all(8)),
+                            child: Text("${date.month}/${date.day}", style: const TextStyle(fontSize: 14)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: type,
+                          decoration: const InputDecoration(labelText: "Type", border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 0)),
+                          items: ["Breakfast", "Lunch", "Dinner", "Snack"].map((t) => DropdownMenuItem(value: t, child: Text(t, style: const TextStyle(fontSize: 14)))).toList(),
+                          onChanged: (v) {
+                            if (v != null) setStateDialog(() => type = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text("🔥 Calories: ${analysis['calories']}"),
+                  const SizedBox(height: 4),
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 150),
+                    child: SingleChildScrollView(
+                      child: Text("📝 ${analysis['reasoning']}", style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(child: const Text("Cancel"), onPressed: isSaving ? null : () => Navigator.of(ctx).pop()),
+              FilledButton(
+                onPressed: isSaving ? null : () async {
+                  setStateDialog(() => isSaving = true);
+                  // Pop immediately to prevent double submission, logic runs in background? 
+                  // No, wait for it to finish so we can handle errors or show progress.
+                  // Actually, let's keep dialog open with spinner.
+                  
+                  await _saveToSheets(type: type, conclusion: noteController.text, analysis: analysis, date: date, imageBytes: imageBytes);
+                  if (context.mounted) Navigator.of(ctx).pop();
+                },
+                child: isSaving 
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text("Confirm & Save"),
+              ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(child: const Text("Cancel"), onPressed: () => Navigator.of(ctx).pop()),
-          FilledButton(
-            child: const Text("Save to Sheets"),
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await _saveToSheets(type: type, conclusion: noteController.text, analysis: analysis);
-            },
-          ),
-        ],
+          );
+        }
       ),
     );
   }
 
-  Future<void> _saveToSheets({required String type, required String conclusion, required Map<String, dynamic> analysis}) async {
-    setState(() => _status = "Saving to Cloud...");
+  Future<void> _saveToSheets({required String type, required String conclusion, required Map<String, dynamic> analysis, DateTime? date, Uint8List? imageBytes}) async {
+    String imageUrl = '';
+    
+    if (imageBytes != null) {
+      if (mounted) setState(() => _status = "Uploading Image...");
+      final url = await _storage.uploadImage(imageBytes);
+      if (url != null) imageUrl = url;
+    }
+
+    if (mounted) setState(() => _status = "Saving to Cloud...");
     final success = await _sheets.addMeal(
-      type: type, conclusion: conclusion, summary: analysis['reasoning'] ?? '', analysisJson: jsonEncode(analysis), imageUrl: ''
+      type: type, conclusion: conclusion, summary: analysis['reasoning'] ?? '', analysisJson: jsonEncode(analysis), imageUrl: imageUrl, date: date
     );
     if (success) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Saved Successfully!")));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Saved Successfully!")));
+        // Refresh local list to show the new meal immediately
+        final updated = await _sheets.fetchLocalRecords();
+        // Sort: Latest first
+        updated.sort((a, b) => b.date.compareTo(a.date));
+        setState(() => _records = updated);
+      }
     } else {
       _showErrorDialog("Failed to save row to Sheets.");
     }
@@ -701,10 +846,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String _guessMealType() {
     final hour = DateTime.now().hour;
-    if (hour < 11) return "Breakfast";
-    if (hour < 15) return "Lunch";
-    if (hour < 21) return "Dinner";
-    return "Snake"; 
+    if (hour < 12) return "Breakfast";
+    if (hour < 18) return "Lunch";
+    return "Dinner";
   }
 
   void _showErrorDialog(String msg) {
